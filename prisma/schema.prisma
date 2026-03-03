@@ -1,0 +1,179 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id                String             @id @default(uuid())
+  email             String             @unique
+  name              String
+  password          String?
+  role              UserRole           @default(MEMBER)
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+  isVerified        Boolean @default(false)
+  hotels            Hotel?
+  bookings          Booking[]
+  reviews           Review[]
+  verifcationTokens verifcationToken?
+
+  @@index([email])
+}
+
+model verifcationToken {
+  id        String   @id @default(uuid())
+  token     String   @unique
+  expiresIn DateTime
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId    String @unique()
+  createdAt DateTime @default(now())
+
+  @@unique([userId, token])
+  @@map("verification_tokens")
+}
+
+model Hotel {
+  id             String         @id @default(uuid())
+  name           String
+  description    String
+  address        String
+  city           String
+  country        String
+  starRating     Float
+  manager        User           @relation(fields: [managerId], references: [id])
+  managerId      String         @unique
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+  rooms          Room[]
+  bookings       Booking[]
+  reviews        Review[]
+  hotelAmenities HotelAmenity[]
+  promotions     Promotion[]
+}
+
+model Room {
+  id            String        @id @default(uuid())
+  number        Int            @default(autoincrement()) @unique
+  type          RoomType
+  price         Float
+  capacity      Int
+  hotel         Hotel         @relation(fields: [hotelId], references: [id], onDelete: Cascade)
+  hotelId       String
+  isAvailable   Boolean       @default(true)
+  bookings      Booking[]
+  roomAmenities RoomAmenity[]
+}
+
+model Booking {
+  id         String        @id @default(uuid())
+  user       User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId     String
+  hotel      Hotel         @relation(fields: [hotelId], references: [id], onDelete: Cascade)
+  hotelId    String
+  room       Room          @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  roomId     String
+  startDate  DateTime
+  endDate    DateTime
+  totalPrice Float
+  status     BookingStatus @default(PENDING)
+  payment    Payment[]
+  createdAt  DateTime      @default(now())
+  updatedAt  DateTime      @updatedAt
+}
+
+enum BookingStatus {
+  PENDING
+  CONFIRMED
+  CANCELLED
+  COMPLETED
+}
+
+model Payment {
+  id        String        @id @default(cuid())
+  booking   Booking       @relation(fields: [bookingId], references: [id])
+  bookingId String
+  amount    Float
+  method    PaymentMethod
+  status    PaymentStatus @default(PENDING)
+  paidAt    DateTime?
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+}
+
+model Review {
+  id        String   @id @default(cuid())
+  hotel     Hotel    @relation(fields: [hotelId], references: [id], onDelete: Cascade)
+  hotelId   String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId    String
+  rating    Int
+  comment   String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model HotelAmenity {
+  id          String  @id @default(cuid())
+  hotel       Hotel   @relation(fields: [hotelId], references: [id])
+  hotelId     String
+  name        String
+  description String?
+}
+
+model RoomAmenity {
+  id          String  @id @default(cuid())
+  room        Room    @relation(fields: [roomId], references: [id])
+  roomId      String
+  name        String
+  description String?
+}
+
+model Promotion {
+  id          String   @id @default(cuid())
+  hotel       Hotel    @relation(fields: [hotelId], references: [id])
+  hotelId     String
+  code        String   @unique
+  description String?
+  discount    Float
+  startDate   DateTime
+  endDate     DateTime
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+enum PaymentMethod {
+  CREDIT_CARD
+  DEBIT_CARD
+  STRIPE
+  CASH
+  BANK_TRANSFER
+}
+
+enum PaymentStatus {
+  PENDING
+  COMPLETED
+  FAILED
+  REFUNDED
+}
+
+enum RoomType {
+  SINGLE
+  DOUBLE
+  SUITE
+  FAMILY
+}
+
+enum UserRole {
+  ADMIN
+  MANAGER
+  MEMBER
+}

@@ -1,0 +1,17 @@
+/* eslint-disable prettier/prettier */
+import { Transform } from "class-transformer"
+import { IsEmail, IsNotEmpty, IsString } from "class-validator"
+
+
+export class LoginDto {
+    
+    @IsString()
+    @IsNotEmpty()
+    @IsEmail()
+    @Transform(({value}:{value:string}):string=>value.trim())
+    email:string
+
+    @IsString()
+    @IsNotEmpty()
+    password:string
+}
